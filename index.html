@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cat Communicator — Real Cat Sounds</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f0f12;
+  --surface: #18181f;
+  --surface2: #1f1f28;
+  --border: #2a2a36;
+  --text: #e8e4dc;
+  --text2: #9992a8;
+  --accent: #c49a6c;
+  --green: #6ab89a;
+  --red: #c46b6b;
+  --blue: #6b8ec4;
+  --purple: #9b7ec4;
+  --orange: #c4946b;
+  --pink: #c46ba5;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'IBM Plex Sans',system-ui,sans-serif;
+  min-height:100vh;
+  line-height:1.5;
+}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:880px;margin:0 auto;padding:32px 20px 80px}
+
+header{text-align:center;margin-bottom:40px;padding-bottom:32px;border-bottom:1px solid var(--border)}
+h1{
+  font-family:'Instrument Serif',serif;
+  font-weight:400;
+  font-size:clamp(2rem,5vw,3rem);
+  color:var(--text);
+  margin-bottom:8px;
+}
+h1 span{color:var(--accent);font-style:italic}
+.tagline{color:var(--text2);font-size:0.9rem;max-width:560px;margin:0 auto 20px}
+
+.viz-box{display:flex;justify-content:center;margin:20px 0 0}
+canvas#viz{
+  width:100%;max-width:500px;height:56px;
+  border-radius:8px;
+  background:var(--surface);
+  border:1px solid var(--border);
+}
+
+/* Loading status bar */
+.load-status{
+  display:flex;align-items:center;gap:12px;
+  padding:10px 16px;margin-bottom:16px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;transition:opacity 0.5s;
+}
+.load-bar{
+  flex:0 0 120px;height:6px;background:var(--surface2);
+  border-radius:3px;overflow:hidden;
+}
+.load-fill{height:100%;width:0;background:var(--accent);border-radius:3px;transition:width 0.3s}
+.load-text{font-size:0.78rem;color:var(--text2);transition:color 0.3s}
+
+.info-bar{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:16px 20px;
+  margin-bottom:16px;
+  font-size:0.82rem;
+  color:var(--text2);
+  line-height:1.65;
+}
+.info-bar strong{color:var(--text);font-weight:600}
+
+/* Response guide */
+.response-guide{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;padding:0;margin-bottom:32px;
+  font-size:0.82rem;color:var(--text2);
+}
+.response-guide summary{
+  padding:14px 20px;cursor:pointer;color:var(--text);
+  font-weight:500;list-style:none;
+  display:flex;align-items:center;gap:8px;
+}
+.response-guide summary::before{content:'▸';color:var(--accent);font-size:0.9rem;transition:transform 0.2s}
+.response-guide[open] summary::before{transform:rotate(90deg)}
+.guide-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+  gap:8px;padding:0 20px 16px;
+}
+.guide-item{
+  padding:8px 12px;background:var(--surface2);
+  border-radius:6px;font-size:0.78rem;line-height:1.5;
+}
+.guide-item strong{color:var(--text);font-weight:600;display:block;margin-bottom:2px}
+
+.section{margin-bottom:32px}
+.section-head{
+  display:flex;align-items:center;gap:10px;
+  margin-bottom:14px;padding-left:2px;
+}
+.section-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.section-title{
+  font-family:'Instrument Serif',serif;
+  font-size:1.2rem;font-weight:400;color:var(--text);
+}
+.section-sub{
+  font-size:0.75rem;color:var(--text2);margin-left:auto;font-style:italic;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+  gap:10px;
+}
+.cat-btn{
+  position:relative;
+  display:flex;flex-direction:column;
+  padding:16px 18px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:10px;
+  cursor:pointer;
+  transition:all 0.2s ease;
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+  text-align:left;
+  overflow:hidden;
+}
+.cat-btn:hover{
+  background:var(--surface2);
+  border-color:#3a3a48;
+  transform:translateY(-1px);
+}
+.cat-btn:active{transform:scale(0.97)}
+.cat-btn.playing{
+  border-color:var(--accent);
+  box-shadow:0 0 16px #c49a6c22;
+}
+.cat-btn .english{font-weight:600;font-size:0.95rem;color:var(--text);margin-bottom:4px}
+.cat-btn .cat-sound{font-size:0.78rem;color:var(--text2);font-style:italic}
+.cat-btn .params{font-size:0.68rem;color:#5a5568;margin-top:6px;font-family:monospace;letter-spacing:0.02em}
+.cat-btn .indicator{
+  position:absolute;top:12px;right:14px;
+  width:6px;height:6px;border-radius:50%;
+  opacity:0;transition:opacity 0.2s;
+}
+.cat-btn.playing .indicator{opacity:1;animation:blink 0.5s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+.cat-btn .src-badge{
+  position:absolute;bottom:8px;right:10px;
+  font-size:0.55rem;font-family:monospace;letter-spacing:0.05em;
+  padding:1px 5px;border-radius:3px;
+  background:transparent;color:#3a3a48;
+  text-transform:uppercase;
+}
+.cat-btn.real-sound .src-badge{color:var(--green);opacity:0.6}
+.cat-btn.synth-sound .src-badge{color:#4a4458;opacity:0.5}
+
+.controls{
+  display:flex;align-items:center;gap:16px;
+  margin-bottom:16px;
+  padding:12px 16px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:10px;
+}
+.controls label{font-size:0.8rem;color:var(--text2)}
+.controls input[type=range]{flex:1;max-width:200px;accent-color:var(--accent);height:4px}
+.dur-note{margin-left:auto;font-size:0.72rem;color:#5a5568;font-style:italic}
+
+.warn-note{
+  font-size:0.72rem;color:var(--red);opacity:0.7;
+  margin-top:-8px;margin-bottom:16px;padding-left:20px;
+  font-style:italic;
+}
+
+footer{
+  text-align:center;margin-top:48px;padding-top:24px;
+  border-top:1px solid var(--border);
+  font-size:0.72rem;color:#4a4458;line-height:1.7;
+}
+footer a{color:#5a5568}
+footer a:hover{color:var(--accent)}
+
+@media(max-width:500px){
+  .grid{grid-template-columns:1fr 1fr}
+  .cat-btn{padding:12px 14px}
+  .cat-btn .english{font-size:0.85rem}
+  .section-sub{display:none}
+  .guide-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Cat <span>Communicator</span></h1>
+  <p class="tagline">
+    Real recorded cat vocalizations for communicating with your cat.
+    Each button plays genuine feline sounds with natural pitch variation.
+  </p>
+  <div class="viz-box"><canvas id="viz"></canvas></div>
+</header>
+
+<div class="load-status" id="load-status">
+  <div class="load-bar"><div class="load-fill" id="load-fill"></div></div>
+  <span class="load-text" id="load-text">Loading real cat sounds...</span>
+</div>
+
+<div class="info-bar">
+  <strong>How this works:</strong> Meows and purrs are <strong>real recorded cat vocalizations</strong>
+  sourced from open-source audio libraries (GitHub repos &amp; Purrfect Sounds project).
+  Each button draws from a pool of recordings with slight pitch variation to match the intended meaning
+  — mirroring how real cats adjust their vocalization to communicate different things.
+  Hiss/growl sounds remain synthesized (and should be used with caution around your cat).
+  <strong>Start at low volume and gradually increase while observing your cat's response.</strong>
+</div>
+
+<div class="controls">
+  <label>Volume</label>
+  <input type="range" id="vol" min="0" max="1" step="0.05" value="0.6">
+  <span class="dur-note">Start low, increase gradually based on your cat's reaction</span>
+</div>
+
+<details class="response-guide">
+  <summary>How to read your cat's response</summary>
+  <div class="guide-grid">
+    <div class="guide-item">
+      <strong>Ears forward, alert</strong>
+      Interested and paying attention — good sign, keep going
+    </div>
+    <div class="guide-item">
+      <strong>Ears flat / rotated back</strong>
+      Uncomfortable or annoyed — stop or try a different sound
+    </div>
+    <div class="guide-item">
+      <strong>Slow blink at you</strong>
+      Trust and affection — slow-blink back at them!
+    </div>
+    <div class="guide-item">
+      <strong>Tail straight up</strong>
+      Happy, confident greeting — they like what they hear
+    </div>
+    <div class="guide-item">
+      <strong>Tail puffed / tucked</strong>
+      Startled or stressed — reduce volume, try purr sounds
+    </div>
+    <div class="guide-item">
+      <strong>Head tilt</strong>
+      Curious, trying to locate/understand the sound
+    </div>
+    <div class="guide-item">
+      <strong>Approaches the speaker</strong>
+      Wants to investigate — let them sniff and explore
+    </div>
+    <div class="guide-item">
+      <strong>Walks away</strong>
+      Not interested right now — try again later, don't force it
+    </div>
+  </div>
+</details>
+
+<!-- GREETINGS -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-dot" style="background:var(--green)"></div>
+    <div class="section-title">Greetings &amp; Friendly</div>
+    <div class="section-sub">short meow / chirrup — amicable contact calls</div>
+  </div>
+  <div class="grid">
+    <button class="cat-btn" onclick="playSound('hello')" data-snd="hello">
+      <div class="indicator" style="background:var(--green)"></div>
+      <div class="english">Hello</div>
+      <div class="cat-sound">Short bright meow — "mrrp!"</div>
+      <div class="params">real recording · pitch-shifted up · greeting tone</div>
+      <span class="src-badge"></span>
+    </button>
+    <button class="cat-btn" onclick="playSound('come_here')" data-snd="come_here">
+      <div class="indicator" style="background:var(--green)"></div>
+      <div class="english">Come here</div>
+      <div class="cat-sound">Quick chirrup — "brrrp"</div>
+      <div class="params">real recording · higher pitch · inviting tone</div>
+      <span class="src-badge"></span>
+    </button>
+    <button class="cat-btn" onclick="playSound('good_to_see_you')" data-snd="good_to_see_you">
+      <div class="indicator" style="background:var(--green)"></div>
+      <div class="english">Good to see you</div>
+      <div class="cat-sound">Rising chirp — "prrrt?"</div>
+      <div class="params">real recording · bright rising pitch · friendly</div>
+      <span class="src-badge"></span>
+    </button>
+    <button class="cat-btn" onclick="playSound('follow_me')" data-snd="follow_me">
+      <div class="indicator" style="background:var(--green)"></div>
+      <div class="english">Follow me</div>
+      <div class="cat-sound">Repeated chirps — "brrt brrt brrt"</div>
+      <div class="params">real recording · 3x sequence · staccato</div>
+      <span class="src-badge"></span>
+    </button>
+  </div>
+</div>
+
+<!-- AFFECTION -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-dot" style="background:var(--pink)"></div>
+    <div class="section-title">Affection &amp; Contentment</div>
+    <div class="section-sub">purring / gentle sounds — affiliative signals</div>
+  </div>
+  <div class="grid">
+    <button class="cat-btn" onclick="playSound('i_love_you')" data-snd="i_love_you">
+      <div class="indicator" style="background:var(--pink)"></div>
+      <div class="english">I love you</div>
+      <div class="cat-sound">Soft sustained purr</div>
+      <div class="params">real cat purr recording · 3.5s · looped</div>
+      <span class="src-badge"></span>
+    </button>
+    <button class="cat-btn" onclick="playSound('im_happy')" data-snd="im_happy">
+      <div class="indicator" style="background:var(--pink)"></div>
+      <div class="english">I'm happy</div>
+      <div class="cat-sound">Purr with soft meow overlay</div>
+      <div class="params">real purr + meow · 2.5s · layered</div>
+      <span class="src-badge"></span>
+    </button>
+    <button class="cat-btn" onclick="playSound('youre_safe')" data-snd="youre_safe">
+      <div class="indicator" style="background:var(--pink)"></div>
+      <div class="english">You're safe</div>
+      <div class="cat-sound">Deep steady purr — "I'm no threat"</div>
+      <div class="params">real cat purr recording · 4.5s · deep</div>
+      <span class="src-badge"></span>
+    </button>
+    <button class="cat-btn" onclick="playSound('thank_you')" data-snd="thank_you">
+      <div class="indicator" style="background:var(--pink)"></div>
+      <div class="english">Thank you</div>
+      <div class="cat-sound">Gentle rising meow — "mrrRRP"</div>
+      <div class="params">real recording · warm pitch · appreciative</div>
+      <span class="src-badge"></span>
+    </button>
+  </div>
+</div>
+
+<!-- DEMANDS -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-dot" style="background:var(--orange)"></div>
+    <div class="section-title">Requests &amp; Demands</div>
+    <div class="section-sub">meow variations — human-directed solicitation calls</div>
+  </div>
+  <div class="grid">
+    <button class="cat-btn" onclick="playSound('feed_me')" data-snd="feed_me">
+      <div class="indicator" style="background:var(--orange)"></div>
+      <div class="english">Feed me</div>
+      <div class="cat-sound">Urgent meow — "MRAOW!"</div>
+      <div class="params">real recording · full volume · insistent</div>
+      <span class="src-badge"></span>
+    </button>
+    <button class="cat-btn" onclick="playSound('pay_attention')" data-snd="pay_attention">
+      <div class="indicator" style="background:var(--orange)"></div>
+      <div class="english">Pay attention to me</div>
+      <div class="cat-sound">Repeated meow — "mew, mew"</div>
+      <div class="params">real recording · 2x sequence · demanding</div>
+      <span class="src-badge"></span>
+    </button>
+    <button class="cat-btn" onclick="playSound('let_me_out')" data-snd="let_me_out">
+      <div class="indicator" style="background:var(--orange)"></div>
+      <div class="english">Let me out / Open door</div>
+      <div class="cat-sound">Long drawn meow — "mrraaaoow"</div>
+      <div class="params">real recording · slowed · drawn-out</div>
+      <span class="src-badge"></span>
+    </button>
+    <button class="cat-btn" onclick="playSound('play_with_me')" data-snd="play_with_me">
+      <div class="indicator" style="background:var(--orange)"></div>
+      <div class="english">Play with me</div>
+      <div class="cat-sound">Excited quick meows</div>
+      <div class="params">real recording · 3x quick · excited</div>
+      <span class="src-badge"></span>
+    </button>
+    <button class="cat-btn" onclick="playSound('where_are_you')" data-snd="where_are_you">
+      <div class="indicator" style="background:var(--orange)"></div>
+      <div class="english">Where are you?</div>
+      <div class="cat-sound">Searching call — "mrrrOWW?"</div>
+      <div class="params">real recording · low+slow · searching</div>
+      <span class="src-badge"></span>
+    </button>
+  </div>
+</div>
+
+<!-- WARNINGS -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-dot" style="background:var(--red)"></div>
+    <div class="section-title">Warnings &amp; Defense</div>
+    <div class="section-sub">hiss / growl — agonistic vocalizations (use with caution!)</div>
+  </div>
+  <p class="warn-note">Warning: These sounds may stress your cat. Use carefully and observe their reaction.</p>
+  <div class="grid">
+    <button class="cat-btn" onclick="playSound('back_off')" data-snd="back_off">
+      <div class="indicator" style="background:var(--red)"></div>
+      <div class="english">Back off</div>
+      <div class="cat-sound">Low growl — "grrrrrr"</div>
+      <div class="params">synthesized · F0:80→60Hz · pulse-mod</div>
+      <span class="src-badge"></span>
+    </button>
+    <button class="cat-btn" onclick="playSound('stop_that')" data-snd="stop_that">
+      <div class="indicator" style="background:var(--red)"></div>
+      <div class="english">Stop that / No</div>
+      <div class="cat-sound">Sharp hiss — "fffff!"</div>
+      <div class="params">synthesized · noise burst · voiceless</div>
+      <span class="src-badge"></span>
+    </button>
+    <button class="cat-btn" onclick="playSound('im_angry')" data-snd="im_angry">
+      <div class="indicator" style="background:var(--red)"></div>
+      <div class="english">I'm angry</div>
+      <div class="cat-sound">Growl-yowl — "GRRROWL"</div>
+      <div class="params">synthesized · F0:90→200→150Hz · harsh</div>
+      <span class="src-badge"></span>
+    </button>
+    <button class="cat-btn" onclick="playSound('go_away')" data-snd="go_away">
+      <div class="indicator" style="background:var(--red)"></div>
+      <div class="english">Go away</div>
+      <div class="cat-sound">Spit + hiss — "pfft-SSSS"</div>
+      <div class="params">synthesized · transient+noise · explosive</div>
+      <span class="src-badge"></span>
+    </button>
+  </div>
+</div>
+
+<!-- DISTRESS -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-dot" style="background:var(--blue)"></div>
+    <div class="section-title">Distress &amp; Discomfort</div>
+    <div class="section-sub">yowl / cry — signals of anxiety or pain</div>
+  </div>
+  <div class="grid">
+    <button class="cat-btn" onclick="playSound('im_scared')" data-snd="im_scared">
+      <div class="indicator" style="background:var(--blue)"></div>
+      <div class="english">I'm scared</div>
+      <div class="cat-sound">Low yowl, falling — "mrrooow"</div>
+      <div class="params">real recording · very slow pitch · falling</div>
+      <span class="src-badge"></span>
+    </button>
+    <button class="cat-btn" onclick="playSound('im_hurt')" data-snd="im_hurt">
+      <div class="indicator" style="background:var(--blue)"></div>
+      <div class="english">I'm in pain</div>
+      <div class="cat-sound">High urgent cry — "RREOW!"</div>
+      <div class="params">real recording · high pitch · urgent</div>
+      <span class="src-badge"></span>
+    </button>
+    <button class="cat-btn" onclick="playSound('im_lonely')" data-snd="im_lonely">
+      <div class="indicator" style="background:var(--blue)"></div>
+      <div class="english">I'm lonely</div>
+      <div class="cat-sound">Long searching call — "yoooowl"</div>
+      <div class="params">real recording · slow · searching</div>
+      <span class="src-badge"></span>
+    </button>
+  </div>
+</div>
+
+<!-- HUNTING -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-dot" style="background:var(--purple)"></div>
+    <div class="section-title">Hunting &amp; Excitement</div>
+    <div class="section-sub">chatter / chirp — prey-directed vocalizations</div>
+  </div>
+  <div class="grid">
+    <button class="cat-btn" onclick="playSound('look_prey')" data-snd="look_prey">
+      <div class="indicator" style="background:var(--purple)"></div>
+      <div class="english">Look! Prey!</div>
+      <div class="cat-sound">Teeth chatter — "ek-ek-ek-ek"</div>
+      <div class="params">synthesized · 50ms×8 · jaw-clicking</div>
+      <span class="src-badge"></span>
+    </button>
+    <button class="cat-btn" onclick="playSound('bird')" data-snd="bird">
+      <div class="indicator" style="background:var(--purple)"></div>
+      <div class="english">Bird!</div>
+      <div class="cat-sound">High chirp — "chirrrp!"</div>
+      <div class="params">real recording · very high pitch · chirp</div>
+      <span class="src-badge"></span>
+    </button>
+    <button class="cat-btn" onclick="playSound('so_excited')" data-snd="so_excited">
+      <div class="indicator" style="background:var(--purple)"></div>
+      <div class="english">I'm so excited</div>
+      <div class="cat-sound">Chatter + chirps mixed</div>
+      <div class="params">synthesized · burst pattern · excited</div>
+      <span class="src-badge"></span>
+    </button>
+  </div>
+</div>
+
+<!-- KITTEN -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-dot" style="background:var(--accent)"></div>
+    <div class="section-title">Kitten / Maternal</div>
+    <div class="section-sub">mew / mother chirp — neonatal &amp; caregiving calls</div>
+  </div>
+  <div class="grid">
+    <button class="cat-btn" onclick="playSound('mama')" data-snd="mama">
+      <div class="indicator" style="background:var(--accent)"></div>
+      <div class="english">Mama / Mother call</div>
+      <div class="cat-sound">Kitten mew — "meee!"</div>
+      <div class="params">real kitten recording · high pitch · neonatal</div>
+      <span class="src-badge"></span>
+    </button>
+    <button class="cat-btn" onclick="playSound('come_kittens')" data-snd="come_kittens">
+      <div class="indicator" style="background:var(--accent)"></div>
+      <div class="english">Come, little ones</div>
+      <div class="cat-sound">Mother chirp — signature call</div>
+      <div class="params">real recording · 3x sequence · nest call</div>
+      <span class="src-badge"></span>
+    </button>
+    <button class="cat-btn" onclick="playSound('help_me')" data-snd="help_me">
+      <div class="indicator" style="background:var(--accent)"></div>
+      <div class="english">Help me!</div>
+      <div class="cat-sound">Distress mewl — high pitched cry</div>
+      <div class="params">real kitten recording · high pitch · urgent</div>
+      <span class="src-badge"></span>
+    </button>
+  </div>
+</div>
+
+<footer>
+  <strong>Sound sources:</strong>
+  Real meows from <a href="https://github.com/amchiclet/randomeow" target="_blank">amchiclet/randomeow</a> &middot;
+  <a href="https://github.com/SpaceGiraffe-io/cat-noises" target="_blank">SpaceGiraffe-io/cat-noises</a> &middot;
+  Purrs from <a href="https://ronsen.org/purrfectsounds/" target="_blank">Purrfect Sounds</a> &middot;
+  Kitten sounds from <a href="https://github.com/esteecodes/sounds" target="_blank">esteecodes/sounds</a><br>
+  Synthesis parameters from Sch&ouml;tz (2013, 2017), Nicastro &amp; Owren (2003), Tavernier et al. (2020)<br>
+  Served via <a href="https://www.jsdelivr.com/" target="_blank">jsDelivr CDN</a> for fast, reliable loading<br>
+  <em>Every cat is unique — observe body language and adjust your approach based on your cat's responses.</em>
+</footer>
+
+</div>
+
+<script>
+// ================================================================
+// AUDIO CONTEXT & MASTER CHAIN
+// ================================================================
+const AC = new (window.AudioContext || window.webkitAudioContext)();
+const masterGain = AC.createGain();
+masterGain.gain.value = 0.6;
+masterGain.connect(AC.destination);
+
+const analyser = AC.createAnalyser();
+analyser.fftSize = 2048;
+masterGain.connect(analyser);
+
+document.getElementById('vol').addEventListener('input', e => {
+  masterGain.gain.value = parseFloat(e.target.value);
+});
+
+// ================================================================
+// WAVEFORM VISUALIZER
+// ================================================================
+const canvas = document.getElementById('viz');
+const ctx = canvas.getContext('2d');
+let vizOn = false;
+
+function startViz() {
+  if (vizOn) return;
+  vizOn = true;
+  drawViz();
+}
+
+function drawViz() {
+  const w = canvas.width = canvas.clientWidth * 2;
+  const h = canvas.height = canvas.clientHeight * 2;
+  const buf = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteTimeDomainData(buf);
+
+  ctx.fillStyle = '#18181f';
+  ctx.fillRect(0, 0, w, h);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#c49a6c';
+  ctx.beginPath();
+  const sl = w / buf.length;
+  let x = 0;
+  for (let i = 0; i < buf.length; i++) {
+    const y = (buf[i] / 128.0) * h / 2;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    x += sl;
+  }
+  ctx.lineTo(w, h / 2);
+  ctx.stroke();
+
+  let sig = false;
+  for (let i = 0; i < buf.length; i++) if (Math.abs(buf[i] - 128) > 2) { sig = true; break; }
+  if (sig) requestAnimationFrame(drawViz);
+  else { vizOn = false; flatLine(); }
+}
+
+function flatLine() {
+  const w = canvas.width = canvas.clientWidth * 2;
+  const h = canvas.height = canvas.clientHeight * 2;
+  ctx.fillStyle = '#18181f';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = '#2a2a36';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, h / 2);
+  ctx.lineTo(w, h / 2);
+  ctx.stroke();
+}
+setTimeout(flatLine, 50);
+
+// ================================================================
+// UI HELPERS
+// ================================================================
+function markPlaying(id, ms) {
+  const b = document.querySelector(`[data-snd="${id}"]`);
+  if (b) { b.classList.add('playing'); setTimeout(() => b.classList.remove('playing'), ms); }
+}
+
+function pickRandom(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function rr(min, max) { // random range
+  return min + Math.random() * (max - min);
+}
+
+// ================================================================
+// SOUND LOADING SYSTEM
+// ================================================================
+const CDN = 'https://cdn.jsdelivr.net/gh';
+const buffers = {};
+let loadedCount = 0;
+let totalSounds = 0;
+
+// All sound file URLs — loaded via fetch + decodeAudioData
+const SOUND_URLS = {
+  // 8 meow recordings from amchiclet/randomeow (MIT license)
+  meow_1: `${CDN}/amchiclet/randomeow@master/cat1.mp3`,
+  meow_2: `${CDN}/amchiclet/randomeow@master/cat2.mp3`,
+  meow_3: `${CDN}/amchiclet/randomeow@master/cat3.mp3`,
+  meow_4: `${CDN}/amchiclet/randomeow@master/cat4.mp3`,
+  meow_5: `${CDN}/amchiclet/randomeow@master/cat5.mp3`,
+  meow_6: `${CDN}/amchiclet/randomeow@master/cat6.mp3`,
+  meow_7: `${CDN}/amchiclet/randomeow@master/cat7.mp3`,
+  meow_8: `${CDN}/amchiclet/randomeow@master/cat8.mp3`,
+  // 5 more from SpaceGiraffe-io/cat-noises (MIT license)
+  meow_9:  `${CDN}/SpaceGiraffe-io/cat-noises@master/sounds/cat3.mp3`,
+  meow_10: `${CDN}/SpaceGiraffe-io/cat-noises@master/sounds/cat8.mp3`,
+  meow_11: `${CDN}/SpaceGiraffe-io/cat-noises@master/sounds/cat15.mp3`,
+  meow_12: `${CDN}/SpaceGiraffe-io/cat-noises@master/sounds/cat20.mp3`,
+  meow_13: `${CDN}/SpaceGiraffe-io/cat-noises@master/sounds/cat25.mp3`,
+  // Real purr recordings from Purrfect Sounds (public domain/free use)
+  purr_1: 'https://ronsen.org/purrs/max.mp3',
+  purr_2: 'https://ronsen.org/purrs/chickpea.mp3',
+  // Extra meows from esteecodes/sounds
+  meow_14: `${CDN}/esteecodes/sounds@main/cat-meows-short-rather-salamisound-6959369.mp3`,
+  meow_15: `${CDN}/esteecodes/sounds@main/kot_-_myaukane.mp3`,
+  // Kitten sound from esteecodes/sounds
+  kitten_1: `${CDN}/esteecodes/sounds@main/katzenjunges.wav`,
+};
+
+async function loadSound(name, url) {
+  try {
+    const res = await fetch(url, { mode: 'cors' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.arrayBuffer();
+    buffers[name] = await AC.decodeAudioData(data);
+    return true;
+  } catch (e) {
+    console.warn(`[CatComm] Failed to load ${name}: ${e.message}`);
+    return false;
+  }
+}
+
+async function loadAllSounds() {
+  const entries = Object.entries(SOUND_URLS);
+  totalSounds = entries.length;
+  updateLoadUI();
+
+  const results = await Promise.allSettled(
+    entries.map(async ([name, url]) => {
+      const ok = await loadSound(name, url);
+      loadedCount++;
+      updateLoadUI();
+      return { name, ok };
+    })
+  );
+
+  const succeeded = results.filter(r => r.status === 'fulfilled' && r.value.ok).length;
+  finalizeLoadUI(succeeded, totalSounds);
+  updateButtonBadges();
+}
+
+function updateLoadUI() {
+  const fill = document.getElementById('load-fill');
+  const text = document.getElementById('load-text');
+  if (fill) fill.style.width = `${(loadedCount / totalSounds) * 100}%`;
+  if (text) text.textContent = `Loading real cat sounds... (${loadedCount}/${totalSounds})`;
+}
+
+function finalizeLoadUI(succeeded, total) {
+  const status = document.getElementById('load-status');
+  const text = document.getElementById('load-text');
+  const fill = document.getElementById('load-fill');
+
+  if (succeeded > 0) {
+    fill.style.background = 'var(--green)';
+    fill.style.width = '100%';
+    text.textContent = `${succeeded}/${total} real cat sounds loaded`;
+    text.style.color = 'var(--green)';
+  } else {
+    fill.style.background = 'var(--orange)';
+    fill.style.width = '100%';
+    text.textContent = 'Using synthesized sounds (recordings unavailable)';
+    text.style.color = 'var(--orange)';
+  }
+  setTimeout(() => { if (status) status.style.opacity = '0.4'; }, 4000);
+}
+
+function updateButtonBadges() {
+  document.querySelectorAll('.cat-btn').forEach(btn => {
+    const id = btn.getAttribute('data-snd');
+    const cfg = BUTTONS[id];
+    if (!cfg) return;
+    const badge = btn.querySelector('.src-badge');
+    if (!badge) return;
+
+    if (cfg.synthOnly) {
+      btn.classList.add('synth-sound');
+      badge.textContent = 'synth';
+    } else {
+      const avail = (cfg.sounds || []).filter(s => buffers[s]);
+      if (avail.length > 0) {
+        btn.classList.add('real-sound');
+        badge.textContent = 'rec';
+      } else {
+        btn.classList.add('synth-sound');
+        badge.textContent = 'synth';
+      }
+    }
+  });
+}
+
+// Start loading immediately (works even with suspended AudioContext)
+loadAllSounds();
+
+// ================================================================
+// RECORDING PLAYBACK
+// ================================================================
+function playOneShot(bufferName, opts = {}) {
+  const buf = buffers[bufferName];
+  if (!buf) return false;
+
+  const { pitch = 1.0, gain = 1.0, maxDur, when = 0 } = opts;
+
+  const src = AC.createBufferSource();
+  src.buffer = buf;
+  src.playbackRate.value = pitch;
+
+  const g = AC.createGain();
+  g.gain.value = gain;
+
+  src.connect(g);
+  g.connect(masterGain);
+
+  const t = AC.currentTime + when;
+
+  if (maxDur && buf.duration > maxDur + 0.3) {
+    const maxOffset = Math.max(0, buf.duration - maxDur);
+    const offset = Math.random() * maxOffset;
+    src.start(t, offset, maxDur);
+  } else {
+    src.start(t);
+  }
+  return true;
+}
+
+function playPurrRecording(bufferName, opts = {}) {
+  const buf = buffers[bufferName];
+  if (!buf) return false;
+
+  const { pitch = 1.0, gain = 0.6, duration = 3.0 } = opts;
+  const now = AC.currentTime;
+
+  const src = AC.createBufferSource();
+  src.buffer = buf;
+  src.loop = true;
+  src.playbackRate.value = pitch;
+
+  const fadeIn = Math.min(0.4, duration * 0.15);
+  const fadeOut = Math.min(0.6, duration * 0.2);
+
+  const g = AC.createGain();
+  g.gain.setValueAtTime(0.001, now);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.001, gain), now + fadeIn);
+  if (duration > fadeIn + fadeOut + 0.1) {
+    g.gain.setValueAtTime(gain, now + duration - fadeOut);
+  }
+  g.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+  src.connect(g);
+  g.connect(masterGain);
+
+  const startOffset = Math.random() * Math.max(0, buf.duration - 2);
+  src.start(now, startOffset);
+  src.stop(now + duration);
+  return true;
+}
+
+// ================================================================
+// BUTTON CONFIGURATION — maps buttons to sound pools
+// ================================================================
+const BUTTONS = {
+  // === GREETINGS (bright, short, higher pitch) ===
+  hello: {
+    sounds: ['meow_1', 'meow_3', 'meow_5', 'meow_9'],
+    pitch: [1.1, 1.25], gain: 0.8, maxDur: 2.0
+  },
+  come_here: {
+    sounds: ['meow_2', 'meow_4', 'meow_10'],
+    pitch: [1.15, 1.3], gain: 0.75, maxDur: 1.5
+  },
+  good_to_see_you: {
+    sounds: ['meow_3', 'meow_6', 'meow_9'],
+    pitch: [1.2, 1.35], gain: 0.7, maxDur: 1.5
+  },
+  follow_me: {
+    mode: 'sequence', count: 3, gap: 0.35,
+    sounds: ['meow_1', 'meow_3', 'meow_5'],
+    pitch: [1.15, 1.3], gain: 0.7, maxDur: 0.8
+  },
+
+  // === AFFECTION (purrs, gentle) ===
+  i_love_you: {
+    mode: 'purr', duration: 3.5,
+    sounds: ['purr_1', 'purr_2'],
+    pitch: [0.95, 1.05], gain: 0.6
+  },
+  im_happy: {
+    mode: 'purr_overlay', duration: 2.5,
+    sounds: ['purr_1', 'purr_2'],
+    pitch: [1.0, 1.1], gain: 0.5,
+    overlaySounds: ['meow_2', 'meow_6'],
+    overlayDelay: 0.8, overlayPitch: [1.1, 1.2], overlayGain: 0.4
+  },
+  youre_safe: {
+    mode: 'purr', duration: 4.5,
+    sounds: ['purr_1', 'purr_2'],
+    pitch: [0.9, 1.0], gain: 0.65
+  },
+  thank_you: {
+    sounds: ['meow_4', 'meow_7', 'meow_10'],
+    pitch: [1.1, 1.2], gain: 0.75, maxDur: 1.5
+  },
+
+  // === DEMANDS (normal pitch, assertive) ===
+  feed_me: {
+    sounds: ['meow_6', 'meow_8', 'meow_11', 'meow_12', 'meow_14'],
+    pitch: [0.9, 1.05], gain: 1.0, maxDur: 2.5
+  },
+  pay_attention: {
+    mode: 'sequence', count: 2, gap: 0.6,
+    sounds: ['meow_2', 'meow_5', 'meow_10'],
+    pitch: [0.95, 1.08], gain: 0.9, maxDur: 1.5
+  },
+  let_me_out: {
+    sounds: ['meow_8', 'meow_11', 'meow_13', 'meow_15'],
+    pitch: [0.8, 0.92], gain: 0.9, maxDur: 3.0
+  },
+  play_with_me: {
+    mode: 'sequence', count: 3, gap: 0.25,
+    sounds: ['meow_1', 'meow_3', 'meow_7'],
+    pitch: [1.1, 1.3], gain: 0.85, maxDur: 0.7
+  },
+  where_are_you: {
+    sounds: ['meow_12', 'meow_13', 'meow_8', 'meow_15'],
+    pitch: [0.75, 0.88], gain: 0.85, maxDur: 3.5
+  },
+
+  // === WARNINGS (always synthesis) ===
+  back_off:  { synthOnly: true },
+  stop_that: { synthOnly: true },
+  im_angry:  { synthOnly: true },
+  go_away:   { synthOnly: true },
+
+  // === DISTRESS (slow, low pitch meows) ===
+  im_scared: {
+    sounds: ['meow_12', 'meow_13', 'meow_8'],
+    pitch: [0.65, 0.78], gain: 0.8, maxDur: 4.0
+  },
+  im_hurt: {
+    sounds: ['meow_6', 'meow_11'],
+    pitch: [1.05, 1.2], gain: 1.0, maxDur: 2.0
+  },
+  im_lonely: {
+    sounds: ['meow_13', 'meow_8', 'meow_12'],
+    pitch: [0.7, 0.82], gain: 0.75, maxDur: 4.5
+  },
+
+  // === HUNTING (synthesis for chatter, high pitch meows for chirps) ===
+  look_prey:  { synthOnly: true },
+  bird: {
+    sounds: ['meow_1', 'meow_3', 'meow_5'],
+    pitch: [1.4, 1.6], gain: 0.7, maxDur: 0.8
+  },
+  so_excited: { synthOnly: true },
+
+  // === KITTEN (high pitched) ===
+  mama: {
+    sounds: ['kitten_1', 'meow_4', 'meow_7'],
+    pitch: [1.3, 1.5], gain: 0.6, maxDur: 1.5
+  },
+  come_kittens: {
+    mode: 'sequence', count: 3, gap: 0.35,
+    sounds: ['meow_2', 'meow_4', 'meow_7'],
+    pitch: [1.2, 1.35], gain: 0.65, maxDur: 0.6
+  },
+  help_me: {
+    mode: 'sequence', count: 2, gap: 0.3,
+    sounds: ['kitten_1', 'meow_1', 'meow_3'],
+    pitch: [1.35, 1.55], gain: 0.7, maxDur: 0.8
+  },
+};
+
+// ================================================================
+// SYNTHESIS HELPERS (fallback when recordings unavailable)
+// ================================================================
+function adsr(p, t, a, d, s, r, pk, dur) {
+  p.setValueAtTime(0.001, t);
+  p.linearRampToValueAtTime(pk, t + a);
+  p.linearRampToValueAtTime(pk * s, t + a + d);
+  p.setValueAtTime(pk * s, t + dur - r);
+  p.linearRampToValueAtTime(0.001, t + dur);
+}
+
+function synthNoise(dur, t, vol, freq, type) {
+  const n = AC.sampleRate * dur;
+  const b = AC.createBuffer(1, n, AC.sampleRate);
+  const d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const s = AC.createBufferSource(); s.buffer = b;
+  const f = AC.createBiquadFilter(); f.type = type || 'highpass'; f.frequency.value = freq || 3000;
+  const g = AC.createGain();
+  adsr(g.gain, t, 0.02, 0.05, 0.7, 0.15, vol, dur);
+  s.connect(f); f.connect(g); g.connect(masterGain);
+  s.start(t); s.stop(t + dur);
+}
+
+function synthMeow(f0s, f0e, dur, t, fmts, vR, vD) {
+  const car = AC.createOscillator(); car.type = 'sawtooth';
+  car.frequency.setValueAtTime(f0s, t);
+  car.frequency.linearRampToValueAtTime(f0e, t + dur);
+  if (vR) {
+    const v = AC.createOscillator(); const vg = AC.createGain();
+    v.frequency.value = vR; vg.gain.value = vD || 15;
+    v.connect(vg); vg.connect(car.frequency);
+    v.start(t); v.stop(t + dur);
+  }
+  const gs = [];
+  (fmts || [{ f: 700, q: 12, g: 1 }, { f: 1200, q: 10, g: 0.6 }, { f: 2600, q: 8, g: 0.3 }]).forEach(fm => {
+    const bp = AC.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.value = fm.f; bp.Q.value = fm.q;
+    const gg = AC.createGain(); gg.gain.value = fm.g;
+    car.connect(bp); bp.connect(gg); gs.push(gg);
+  });
+  const env = AC.createGain();
+  adsr(env.gain, t, 0.04, 0.08, 0.65, dur * 0.25, 0.35, dur);
+  gs.forEach(g => g.connect(env));
+  env.connect(masterGain);
+  car.start(t); car.stop(t + dur);
+}
+
+function synthPurr(dur, t, f0) {
+  const hz = f0 || 26;
+  const o1 = AC.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = hz;
+  const o2 = AC.createOscillator(); o2.type = 'square'; o2.frequency.value = hz * 2;
+  const lfo = AC.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = hz;
+  const lg = AC.createGain(); lg.gain.value = 0.5;
+  const mg = AC.createGain(); mg.gain.value = 0.3;
+  const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 200; lp.Q.value = 1;
+  const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 50; bp.Q.value = 2;
+  lfo.connect(lg); lg.connect(mg.gain);
+  o1.connect(lp); o2.connect(lp); lp.connect(bp); bp.connect(mg);
+  const env = AC.createGain();
+  adsr(env.gain, t, 0.3, 0.2, 0.85, 0.5, 0.4, dur);
+  mg.connect(env); env.connect(masterGain);
+  [o1, o2, lfo].forEach(o => { o.start(t); o.stop(t + dur); });
+}
+
+function synthChatter(n, t, hz) {
+  for (let i = 0; i < n; i++) {
+    const st = t + i * 0.08;
+    const o = AC.createOscillator();
+    o.type = 'square'; o.frequency.value = hz + Math.random() * 100;
+    const g = AC.createGain();
+    g.gain.setValueAtTime(0.001, st);
+    g.gain.linearRampToValueAtTime(0.25, st + 0.008);
+    g.gain.linearRampToValueAtTime(0.001, st + 0.045);
+    const bp = AC.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.value = hz; bp.Q.value = 5;
+    o.connect(bp); bp.connect(g); g.connect(masterGain);
+    o.start(st); o.stop(st + 0.05);
+  }
+}
+
+function synthTrill(f0s, f0e, dur, t, trillRate) {
+  const o = AC.createOscillator(); o.type = 'sawtooth';
+  o.frequency.setValueAtTime(f0s, t);
+  o.frequency.linearRampToValueAtTime(f0e, t + dur);
+  const tr = AC.createOscillator(); tr.frequency.value = trillRate || 28;
+  const tg = AC.createGain(); tg.gain.value = 0.4;
+  const mg = AC.createGain(); mg.gain.value = 0.5;
+  adsr(mg.gain, t, 0.02, 0.04, 0.7, 0.1, 0.35, dur);
+  const b1 = AC.createBiquadFilter(); b1.type = 'bandpass'; b1.frequency.value = (f0s + f0e) / 2 + 100; b1.Q.value = 8;
+  const b2 = AC.createBiquadFilter(); b2.type = 'bandpass'; b2.frequency.value = (f0s + f0e) / 2 + 500; b2.Q.value = 6;
+  const mx = AC.createGain(); mx.gain.value = 0.8;
+  tr.connect(tg); tg.connect(mg.gain);
+  o.connect(b1); o.connect(b2); b1.connect(mx); b2.connect(mx);
+  mx.connect(mg); mg.connect(masterGain);
+  o.start(t); tr.start(t); o.stop(t + dur); tr.stop(t + dur);
+}
+
+function synthComplexMeow(freqs, times, dur, t, fmts, vR, vD) {
+  const o = AC.createOscillator(); o.type = 'sawtooth';
+  o.frequency.setValueAtTime(freqs[0], t);
+  for (let i = 1; i < freqs.length; i++) {
+    o.frequency.linearRampToValueAtTime(freqs[i], t + times[i]);
+  }
+  if (vR) {
+    const v = AC.createOscillator(); const vg = AC.createGain();
+    v.frequency.value = vR; vg.gain.value = vD || 20;
+    v.connect(vg); vg.connect(o.frequency);
+    v.start(t); v.stop(t + dur);
+  }
+  const gs = [];
+  (fmts || [{ f: 600, q: 8, g: 1 }, { f: 1100, q: 6, g: 0.5 }]).forEach(fm => {
+    const bp = AC.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.value = fm.f; bp.Q.value = fm.q;
+    const gg = AC.createGain(); gg.gain.value = fm.g;
+    o.connect(bp); bp.connect(gg); gs.push(gg);
+  });
+  const env = AC.createGain();
+  adsr(env.gain, t, 0.06, 0.1, 0.6, dur * 0.2, 0.38, dur);
+  gs.forEach(g => g.connect(env));
+  env.connect(masterGain);
+  o.start(t); o.stop(t + dur);
+}
+
+// ================================================================
+// SYNTHESIS FALLBACK MAP (original S object — used when recordings fail)
+// ================================================================
+const SYNTH = {
+  hello() {
+    const t = AC.currentTime;
+    synthMeow(550, 720, 0.25, t, [{ f: 800, q: 10, g: 1 }, { f: 1400, q: 8, g: 0.5 }, { f: 2800, q: 6, g: 0.2 }], 6, 12);
+    markPlaying('hello', 350);
+  },
+  come_here() {
+    synthTrill(400, 620, 0.3, AC.currentTime);
+    markPlaying('come_here', 400);
+  },
+  good_to_see_you() {
+    synthMeow(450, 850, 0.2, AC.currentTime, [{ f: 900, q: 10, g: 1 }, { f: 1600, q: 8, g: 0.4 }], 7, 20);
+    markPlaying('good_to_see_you', 300);
+  },
+  follow_me() {
+    const t = AC.currentTime;
+    for (let i = 0; i < 3; i++) synthMeow(500, 720, 0.13, t + i * 0.22, [{ f: 750, q: 10, g: 0.9 }, { f: 1300, q: 8, g: 0.4 }], 30, 8);
+    markPlaying('follow_me', 750);
+  },
+  i_love_you() { synthPurr(3.0, AC.currentTime, 26); markPlaying('i_love_you', 3200); },
+  im_happy() {
+    const t = AC.currentTime;
+    synthPurr(2.0, t, 28);
+    setTimeout(() => synthMeow(420, 550, 0.25, AC.currentTime, [{ f: 600, q: 12, g: 0.5 }, { f: 1000, q: 8, g: 0.3 }], 26, 10), 600);
+    markPlaying('im_happy', 2200);
+  },
+  youre_safe() { synthPurr(4.0, AC.currentTime, 25); markPlaying('youre_safe', 4200); },
+  thank_you() { synthTrill(350, 680, 0.35, AC.currentTime, 25); markPlaying('thank_you', 450); },
+  feed_me() {
+    synthMeow(400, 820, 0.7, AC.currentTime, [{ f: 700, q: 8, g: 1 }, { f: 1300, q: 6, g: 0.7 }, { f: 2800, q: 5, g: 0.35 }], 5.5, 25);
+    markPlaying('feed_me', 800);
+  },
+  pay_attention() {
+    const t = AC.currentTime;
+    synthMeow(500, 660, 0.4, t, [{ f: 750, q: 10, g: 1 }, { f: 1400, q: 7, g: 0.5 }], 5, 18);
+    synthMeow(520, 680, 0.4, t + 0.55, [{ f: 780, q: 10, g: 1 }, { f: 1400, q: 7, g: 0.5 }], 5.5, 20);
+    markPlaying('pay_attention', 1050);
+  },
+  let_me_out() {
+    synthComplexMeow([380, 620, 440], [0, 0.45, 1.2], 1.2, AC.currentTime,
+      [{ f: 600, q: 8, g: 1 }, { f: 1200, q: 6, g: 0.6 }, { f: 2500, q: 5, g: 0.3 }], 5, 20);
+    markPlaying('let_me_out', 1400);
+  },
+  play_with_me() {
+    const t = AC.currentTime;
+    synthMeow(600, 900, 0.12, t, [{ f: 900, q: 10, g: 0.8 }, { f: 1500, q: 8, g: 0.4 }], 8, 10);
+    synthMeow(620, 920, 0.12, t + 0.18, [{ f: 900, q: 10, g: 0.8 }, { f: 1500, q: 8, g: 0.4 }], 8, 10);
+    synthMeow(500, 700, 0.4, t + 0.4, [{ f: 750, q: 9, g: 1 }, { f: 1300, q: 7, g: 0.5 }], 5, 18);
+    markPlaying('play_with_me', 950);
+  },
+  where_are_you() {
+    synthComplexMeow([300, 650, 500], [0, 0.8, 1.5], 1.5, AC.currentTime,
+      [{ f: 550, q: 7, g: 1 }, { f: 1100, q: 6, g: 0.5 }], 4.5, 30);
+    markPlaying('where_are_you', 1700);
+  },
+  back_off() {
+    const t = AC.currentTime;
+    const o = AC.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(85, t); o.frequency.linearRampToValueAtTime(60, t + 1.8);
+    const pl = AC.createOscillator(); pl.type = 'square'; pl.frequency.value = 30;
+    const pg = AC.createGain(); pg.gain.value = 0.4;
+    const mg = AC.createGain(); mg.gain.value = 0.5;
+    adsr(mg.gain, t, 0.1, 0.15, 0.7, 0.3, 0.4, 1.8);
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 400;
+    const sub = AC.createOscillator(); sub.type = 'sine';
+    sub.frequency.setValueAtTime(42, t); sub.frequency.linearRampToValueAtTime(30, t + 1.8);
+    const sg = AC.createGain(); sg.gain.value = 0.3;
+    pl.connect(pg); pg.connect(mg.gain);
+    o.connect(lp); sub.connect(sg); sg.connect(lp); lp.connect(mg); mg.connect(masterGain);
+    [o, pl, sub].forEach(x => { x.start(t); x.stop(t + 1.8); });
+    markPlaying('back_off', 2000);
+  },
+  stop_that() {
+    const t = AC.currentTime;
+    synthNoise(0.05, t, 0.5, 1000, 'bandpass');
+    synthNoise(0.6, t + 0.02, 0.35, 3500, 'highpass');
+    markPlaying('stop_that', 700);
+  },
+  im_angry() {
+    const t = AC.currentTime;
+    const o = AC.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(90, t);
+    o.frequency.linearRampToValueAtTime(220, t + 0.8);
+    o.frequency.linearRampToValueAtTime(150, t + 2.0);
+    const v = AC.createOscillator(); v.frequency.value = 6;
+    const vg = AC.createGain(); vg.gain.value = 15;
+    v.connect(vg); vg.connect(o.frequency);
+    const pl = AC.createOscillator(); pl.type = 'square'; pl.frequency.value = 25;
+    const pg = AC.createGain(); pg.gain.value = 0.3;
+    const g = AC.createGain();
+    adsr(g.gain, t, 0.1, 0.2, 0.65, 0.4, 0.4, 2.0);
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(300, t);
+    lp.frequency.linearRampToValueAtTime(800, t + 0.8);
+    lp.frequency.linearRampToValueAtTime(500, t + 2.0);
+    pl.connect(pg); pg.connect(g.gain);
+    o.connect(lp); lp.connect(g); g.connect(masterGain);
+    [o, pl, v].forEach(x => { x.start(t); x.stop(t + 2.0); });
+    markPlaying('im_angry', 2200);
+  },
+  go_away() {
+    const t = AC.currentTime;
+    synthNoise(0.06, t, 0.6, 800, 'bandpass');
+    synthNoise(0.7, t + 0.08, 0.4, 4000, 'highpass');
+    markPlaying('go_away', 900);
+  },
+  im_scared() {
+    synthComplexMeow([420, 200], [0, 2.5], 2.5, AC.currentTime,
+      [{ f: 400, q: 6, g: 1 }, { f: 900, q: 5, g: 0.5 }], 4, 25);
+    markPlaying('im_scared', 2700);
+  },
+  im_hurt() {
+    const t = AC.currentTime;
+    synthMeow(700, 500, 0.6, t, [{ f: 1000, q: 6, g: 1 }, { f: 2000, q: 5, g: 0.8 }, { f: 3500, q: 4, g: 0.4 }], 7, 40);
+    const o2 = AC.createOscillator(); o2.type = 'square';
+    o2.frequency.setValueAtTime(900, t); o2.frequency.linearRampToValueAtTime(500, t + 0.6);
+    const g2 = AC.createGain();
+    adsr(g2.gain, t, 0.01, 0.05, 0.4, 0.2, 0.12, 0.6);
+    o2.connect(g2); g2.connect(masterGain);
+    o2.start(t); o2.stop(t + 0.6);
+    markPlaying('im_hurt', 700);
+  },
+  im_lonely() {
+    synthComplexMeow([250, 500, 350, 450, 280], [0, 1.2, 2.2, 3.0, 3.5], 3.5, AC.currentTime,
+      [{ f: 450, q: 6, g: 1 }, { f: 1000, q: 5, g: 0.5 }], 4, 20);
+    markPlaying('im_lonely', 3700);
+  },
+  look_prey() { synthChatter(10, AC.currentTime, 580); markPlaying('look_prey', 900); },
+  bird() {
+    synthMeow(700, 1150, 0.15, AC.currentTime, [{ f: 1000, q: 12, g: 1 }, { f: 1800, q: 8, g: 0.5 }, { f: 3000, q: 6, g: 0.2 }], 0, 0);
+    markPlaying('bird', 250);
+  },
+  so_excited() {
+    const t = AC.currentTime;
+    synthChatter(5, t, 520);
+    setTimeout(() => synthMeow(600, 920, 0.18, AC.currentTime, [{ f: 950, q: 10, g: 0.9 }, { f: 1600, q: 8, g: 0.4 }], 8, 12), 450);
+    markPlaying('so_excited', 750);
+  },
+  mama() {
+    synthMeow(800, 620, 0.4, AC.currentTime, [{ f: 900, q: 10, g: 1 }, { f: 1600, q: 8, g: 0.6 }, { f: 3000, q: 6, g: 0.3 }], 7, 18);
+    markPlaying('mama', 500);
+  },
+  come_kittens() {
+    const t = AC.currentTime;
+    for (let i = 0; i < 3; i++) synthTrill(500, 720, 0.18, t + i * 0.28, 24);
+    markPlaying('come_kittens', 900);
+  },
+  help_me() {
+    const t = AC.currentTime;
+    synthMeow(900, 700, 0.22, t, [{ f: 1000, q: 8, g: 1 }, { f: 1800, q: 6, g: 0.5 }], 8, 30);
+    synthMeow(850, 920, 0.22, t + 0.28, [{ f: 1000, q: 8, g: 1 }, { f: 1800, q: 6, g: 0.5 }], 8, 30);
+    markPlaying('help_me', 600);
+  },
+};
+
+// ================================================================
+// MAIN PLAY HANDLER
+// ================================================================
+function playSound(id) {
+  if (AC.state === 'suspended') AC.resume();
+
+  const cfg = BUTTONS[id];
+  if (!cfg) return;
+
+  // Synthesis-only buttons (hiss, growl, chatter)
+  if (cfg.synthOnly) {
+    if (SYNTH[id]) SYNTH[id]();
+    startViz();
+    return;
+  }
+
+  // Try real recordings first
+  const available = (cfg.sounds || []).filter(s => buffers[s]);
+
+  if (available.length > 0) {
+    const pitch = rr(cfg.pitch[0], cfg.pitch[1]);
+
+    if (cfg.mode === 'sequence') {
+      const count = cfg.count || 3;
+      const gap = cfg.gap || 0.3;
+      for (let i = 0; i < count; i++) {
+        playOneShot(pickRandom(available), {
+          pitch: pitch + rr(-0.03, 0.03),
+          gain: cfg.gain || 1.0,
+          maxDur: cfg.maxDur,
+          when: i * gap
+        });
+      }
+      markPlaying(id, (count * gap + (cfg.maxDur || 1)) * 1000);
+
+    } else if (cfg.mode === 'purr' || cfg.mode === 'purr_overlay') {
+      playPurrRecording(pickRandom(available), {
+        pitch, gain: cfg.gain || 0.6, duration: cfg.duration || 3.0
+      });
+
+      if (cfg.mode === 'purr_overlay' && cfg.overlaySounds) {
+        const overlayAvail = cfg.overlaySounds.filter(s => buffers[s]);
+        if (overlayAvail.length > 0) {
+          setTimeout(() => {
+            playOneShot(pickRandom(overlayAvail), {
+              pitch: rr(cfg.overlayPitch[0], cfg.overlayPitch[1]),
+              gain: cfg.overlayGain || 0.5,
+              maxDur: 1.5
+            });
+          }, (cfg.overlayDelay || 0.5) * 1000);
+        }
+      }
+      markPlaying(id, (cfg.duration || 3) * 1000);
+
+    } else {
+      // Normal one-shot
+      playOneShot(pickRandom(available), {
+        pitch, gain: cfg.gain || 1.0, maxDur: cfg.maxDur
+      });
+      markPlaying(id, (cfg.maxDur || 2) * 1000);
+    }
+
+    startViz();
+    return;
+  }
+
+  // Fallback to synthesis
+  if (SYNTH[id]) {
+    SYNTH[id]();
+    startViz();
+  }
+}
+
+// Resume AudioContext on first interaction
+document.addEventListener('click', () => { if (AC.state === 'suspended') AC.resume(); }, { once: true });
+</script>
+</body>
+</html>
